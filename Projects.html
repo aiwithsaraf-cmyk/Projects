@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parking Slot Management</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(120, 219, 255, 0.2) 0%, transparent 50%);
+            z-index: -1;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            padding: 20px;
+        }
+
+        .page {
+            display: none;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(255, 255, 255, 0.1);
+            animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { 
+                opacity: 0; 
+                transform: translateY(30px) scale(0.98); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+            }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(102, 126, 234, 0.8); }
+        }
+
+        h1, h2 {
+            background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 30px;
+            text-align: center;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        h1 {
+            font-size: 3.2rem;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            font-size: 2.5rem;
+        }
+
+        .login-container {
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 8px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 18px 24px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: 700;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            color: rgba(255, 255, 255, 0.7);
+            letter-spacing: 0.5px;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .tab-btn:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+        }
+
+        .form-group {
+            margin-bottom: 28px;
+            position: relative;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 12px;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 600;
+            font-size: 15px;
+            letter-spacing: 0.3px;
+        }
+
+        input[type="email"],
+        input[type="password"],
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            font-size: 16px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-weight: 500;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+            transform: translateY(-2px);
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 22px;
+            border: none;
+            border-radius: 16px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-top: 15px;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 25px 60px rgba(102, 126, 234, 0.5);
+            animation: glow 2s infinite;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4757 0%, #ff3742 100%);
+            color: white;
+        }
+
+        #map {
+            width: 100%;
+            height: 600px;
+            border-radius: 24px;
+            margin-bottom: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .map-placeholder {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .map-canvas {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: 
+                radial-gradient(circle at 30% 30%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 70% 70%, rgba(118, 75, 162, 0.1) 0%, transparent 50%);
+        }
+
+        .map-marker {
+            position: absolute;
+            width: 55px;
+            height: 55px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 4px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 
+                0 10px 30px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(255, 255, 255, 0.1);
+            font-size: 20px;
+            z-index: 1;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .map-marker::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: inherit;
+            filter: blur(15px);
+            opacity: 0.5;
+            z-index: -1;
+        }
+
+        .map-marker:hover {
+            transform: scale(1.3) rotate(10deg);
+            animation: pulse 1s infinite;
+            z-index: 10;
+        }
+
+        .map-marker.available {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+        }
+
+        .map-marker.full {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+
+        .parking-locations {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .location-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 28px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .location-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .location-card:hover {
+            border-color: #667eea;
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 
+                0 25px 60px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(102, 126, 234, 0.3);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .location-card h3 {
+            color: white;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .slot-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            font-size: 16px;
+        }
+
+        .available {
+            color: #2ecc71;
+            font-weight: 700;
+            background: rgba(46, 204, 113, 0.1);
+            padding: 8px 16px;
+            border-radius: 12px;
+        }
+
+        .occupied {
+            color: #e74c3c;
+            font-weight: 700;
+            background: rgba(231, 76, 60, 0.1);
+            padding: 8px 16px;
+            border-radius: 12px;
+        }
+
+        .admin-controls {
+            display: grid;
+            gap: 25px;
+        }
+
+        .admin-location-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .admin-location-item:hover {
+            border-color: rgba(102, 126, 234, 0.5);
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        .admin-location-item h3 {
+            color: white;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .slot-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .slot-controls input {
+            flex: 1;
+        }
+
+        .user-detail-card {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.9) 0%, rgba(118, 75, 162, 0.9) 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 24px;
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(102, 126, 234, 0.4);
+        }
+
+        .user-detail-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        }
+
+        .user-detail-card h2 {
+            color: white;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .slot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .slot {
+            aspect-ratio: 1;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .slot:hover {
+            transform: scale(1.1) rotate(5deg);
+            z-index: 2;
+        }
+
+        .slot.available {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            color: white;
+            box-shadow: 0 10px 30px rgba(46, 204, 113, 0.3);
+        }
+
+        .slot.occupied {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+            box-shadow: 0 10px 30px rgba(231, 76, 60, 0.3);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            min-width: 180px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-item:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-number {
+            font-size: 42px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #ffffff 0%, #f1c40f 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .stat-label {
+            font-size: 15px;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .error {
+            color: #ff6b6b;
+            font-size: 15px;
+            margin-top: 15px;
+            display: none;
+            background: rgba(255, 107, 107, 0.1);
+            padding: 15px;
+            border-radius: 12px;
+            border-left: 4px solid #ff6b6b;
+        }
+
+        .success {
+            color: #2ecc71;
+            font-size: 15px;
+            margin-top: 15px;
+            background: rgba(46, 204, 113, 0.1);
+            padding: 15px;
+            border-radius: 12px;
+            border-left: 4px solid #2ecc71;
+            display: none;
+        }
+
+        .demo-note {
+            background: linear-gradient(135deg, rgba(255, 193, 7, 0.2) 0%, rgba(255, 152, 0, 0.2) 100%);
+            border: 1px solid rgba(255, 193, 7, 0.3);
+            padding: 18px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            font-size: 15px;
+            color: #ffd166;
+            text-align: center;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+        }
+
+        .floating-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: float 6s infinite ease-in-out;
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .logo-icon {
+            font-size: 60px;
+            margin-bottom: 10px;
+            display: inline-block;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .available .status-indicator {
+            background: #2ecc71;
+        }
+
+        .occupied .status-indicator {
+            background: #e74c3c;
+        }
+
+        .credits {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 13px;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .page {
+                padding: 25px;
+            }
+            
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .stats {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .stat-item {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .map-marker {
+                width: 45px;
+                height: 45px;
+                font-size: 16px;
+            }
+            
+            .slot-grid {
+                grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating particles background -->
+    <div class="floating-particles" id="particles"></div>
+    
+    <div class="container">
+        <!-- Login Page -->
+        <div id="loginPage" class="page active">
+            <div class="login-container">
+                <div class="logo">
+                    <div class="logo-icon">🅿️</div>
+                    <h1>ParkEase Pro</h1>
+                </div>
+                
+                <div class="demo-note">
+                    <strong>✨ DEMO MODE</strong> • Use credentials below to test the system
+                </div>
+
+                <div class="tab-buttons">
+                    <button class="tab-btn active" onclick="switchLoginTab('user')">🚗 User Login</button>
+                    <button class="tab-btn" onclick="switchLoginTab('admin')">👑 Admin Login</button>
+                </div>
+
+                <!-- User Login Form -->
+                <div id="userLoginForm">
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="userEmail" value="user@demo.com" placeholder="user@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="userPassword" value="user123" placeholder="••••••••">
+                    </div>
+                    <button class="btn btn-primary" onclick="login('user')">
+                        🚀 Login as User
+                    </button>
+                    <div class="error" id="userError"></div>
+                    <div class="credits">
+                        Demo Credentials: <strong>user@demo.com</strong> / <strong>user123</strong>
+                    </div>
+                </div>
+
+                <!-- Admin Login Form -->
+                <div id="adminLoginForm" style="display: none;">
+                    <div class="form-group">
+                        <label>Admin Email</label>
+                        <input type="email" id="adminEmail" value="admin@demo.com" placeholder="admin@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Admin Password</label>
+                        <input type="password" id="adminPassword" value="admin123" placeholder="••••••••">
+                    </div>
+                    <button class="btn btn-primary" onclick="login('admin')">
+                        👑 Login as Admin
+                    </button>
+                    <div class="error" id="adminError"></div>
+                    <div class="credits">
+                        Demo Credentials: <strong>admin@demo.com</strong> / <strong>admin123</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map Page -->
+        <div id="mapPage" class="page">
+            <div class="header-bar">
+                <h1>📍 Parking Locations</h1>
+                <button class="btn btn-secondary" onclick="logout()" style="width: auto; padding: 12px 24px;">
+                    👋 Logout
+                </button>
+            </div>
+            
+            <div id="map">
+                <div class="map-canvas" id="mapCanvas">
+                    <div class="map-placeholder">
+                        <div style="font-size: 48px; margin-bottom: 20px;">🗺️</div>
+                        <h3>Interactive Parking Map</h3>
+                        <p style="margin-top: 10px;">Click on parking markers to view details</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="parking-locations" id="locationsList"></div>
+        </div>
+
+        <!-- Admin Panel -->
+        <div id="adminPage" class="page">
+            <div class="header-bar">
+                <h1>👑 Admin Control Panel</h1>
+                <button class="btn btn-secondary" onclick="logout()" style="width: auto; padding: 12px 24px;">
+                    👋 Logout
+                </button>
+            </div>
+            
+            <div class="demo-note">
+                ⚡ Real-time Management • Update parking slot availability instantly
+            </div>
+            
+            <div class="admin-controls" id="adminControls"></div>
+        </div>
+
+        <!-- User Detail Page -->
+        <div id="detailPage" class="page">
+            <div class="header-bar">
+                <h2>🔍 Parking Details</h2>
+                <button class="btn btn-secondary" onclick="showPage('mapPage')" style="width: auto; padding: 12px 24px;">
+                    ← Back to Map
+                </button>
+            </div>
+            
+            <div class="user-detail-card" id="detailCard"></div>
+            
+            <div class="slot-grid" id="slotGrid"></div>
+        </div>
+    </div>
+
+    <script>
+        // Generate floating particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+                particle.style.animationDelay = `${Math.random() * 6}s`;
+                particle.style.width = particle.style.height = `${Math.random() * 4 + 2}px`;
+                particle.style.opacity = Math.random() * 0.5 + 0.1;
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Demo data storage (simulates Firebase)
+        let parkingData = {
+            'loc1': { id: 'loc1', name: 'Downtown Parking', lat: 40.7128, lng: -74.0060, total: 50, available: 30, x: 20, y: 30 },
+            'loc2': { id: 'loc2', name: 'Airport Parking', lat: 40.7589, lng: -73.9851, total: 100, available: 75, x: 60, y: 20 },
+            'loc3': { id: 'loc3', name: 'Mall Parking', lat: 40.7489, lng: -73.9680, total: 200, available: 120, x: 45, y: 60 },
+            'loc4': { id: 'loc4', name: 'Stadium Parking', lat: 40.7614, lng: -73.9776, total: 150, available: 90, x: 75, y: 50 }
+        };
+
+        let currentUser = null;
+        let currentUserType = null;
+
+        // Switch login tabs
+        function switchLoginTab(type) {
+            const tabs = document.querySelectorAll('.tab-btn');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if (type === 'user') {
+                document.getElementById('userLoginForm').style.display = 'block';
+                document.getElementById('adminLoginForm').style.display = 'none';
+            } else {
+                document.getElementById('userLoginForm').style.display = 'none';
+                document.getElementById('adminLoginForm').style.display = 'block';
+            }
+        }
+
+        // Login function
+        function login(type) {
+            const email = document.getElementById(`${type}Email`).value;
+            const password = document.getElementById(`${type}Password`).value;
+            const errorDiv = document.getElementById(`${type}Error`);
+
+            // Demo credentials
+            const validCredentials = {
+                user: { email: 'user@demo.com', password: 'user123' },
+                admin: { email: 'admin@demo.com', password: 'admin123' }
+            };
+
+            if (email === validCredentials[type].email && password === validCredentials[type].password) {
+                currentUser = email;
+                currentUserType = type;
+                
+                // Add login animation
+                const btn = event.target;
+                btn.innerHTML = '✓ Authenticating...';
+                setTimeout(() => {
+                    btn.innerHTML = type === 'user' ? '🚀 Login Successful!' : '👑 Login Successful!';
+                    
+                    setTimeout(() => {
+                        if (type === 'user') {
+                            showPage('mapPage');
+                            initMap();
+                            updateLocationsList();
+                        } else {
+                            showPage('adminPage');
+                            updateAdminPanel();
+                        }
+                        errorDiv.style.display = 'none';
+                    }, 500);
+                }, 800);
+            } else {
+                errorDiv.textContent = '⚠️ Invalid credentials. Please use the demo credentials shown below.';
+                errorDiv.style.display = 'block';
+                
+                // Shake animation for error
+                const btn = event.target;
+                btn.style.animation = 'none';
+                setTimeout(() => {
+                    btn.style.animation = 'shake 0.5s';
+                }, 10);
+            }
+        }
+
+        // Logout function
+        function logout() {
+            currentUser = null;
+            currentUserType = null;
+            showPage('loginPage');
+        }
+
+        // Show page
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        // Initialize Map
+        function initMap() {
+            const mapCanvas = document.getElementById('mapCanvas');
+            mapCanvas.innerHTML = '';
+
+            Object.values(parkingData).forEach(location => {
+                const marker = document.createElement('div');
+                marker.className = `map-marker ${location.available > 0 ? 'available' : 'full'}`;
+                marker.style.left = `${location.x}%`;
+                marker.style.top = `${location.y}%`;
+                marker.innerHTML = location.available > 0 ? '🅿️' : '⛔';
+                marker.onclick = () => showLocationDetail(location.id);
+                marker.title = `${location.name}\n${location.available} spots available`;
+                
+                // Add info tooltip
+                marker.setAttribute('data-tooltip', `${location.name}: ${location.available}/${location.total} available`);
+                
+                mapCanvas.appendChild(marker);
+            });
+        }
+
+        // Update locations list
+        function updateLocationsList() {
+            const listDiv = document.getElementById('locationsList');
+            listDiv.innerHTML = '';
+
+            Object.values(parkingData).forEach(location => {
+                const card = document.createElement('div');
+                card.className = 'location-card';
+                card.onclick = () => showLocationDetail(location.id);
+                
+                card.innerHTML = `
+                    <h3>${location.name}</h3>
+                    <div style="margin-bottom: 15px; font-size: 14px; color: rgba(255, 255, 255, 0.7);">
+                        📍 Location ID: ${location.id.toUpperCase()}
+                    </div>
+                    <div class="slot-info">
+                        <span class="available">
+                            <span class="status-indicator"></span>
+                            Available: ${location.available}
+                        </span>
+                        <span class="occupied">
+                            <span class="status-indicator"></span>
+                            Occupied: ${location.total - location.available}
+                        </span>
+                    </div>
+                    <div style="margin-top: 15px; font-size: 14px; color: rgba(255, 255, 255, 0.7);">
+                        🅿️ Total Capacity: ${location.total} slots
+                    </div>
+                `;
+
+                listDiv.appendChild(card);
+            });
+        }
+
+        // Show location detail
+        function showLocationDetail(locationId) {
+            const location = parkingData[locationId];
+            showPage('detailPage');
+
+            const detailCard = document.getElementById('detailCard');
+            detailCard.innerHTML = `
+                <h2>${location.name}</h2>
+                <div style="margin-bottom: 20px; font-size: 16px; opacity: 0.9;">
+                    📍 Location ID: ${location.id.toUpperCase()} | 🌐 Coordinates: ${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}
+                </div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-number">${location.total}</div>
+                        <div class="stat-label">Total Slots</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" style="background: linear-gradient(135deg, #ffffff 0%, #2ecc71 100%); -webkit-background-clip: text; background-clip: text; color: transparent;">${location.available}</div>
+                        <div class="stat-label">Available Slots</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" style="background: linear-gradient(135deg, #ffffff 0%, #e74c3c 100%); -webkit-background-clip: text; background-clip: text; color: transparent;">${location.total - location.available}</div>
+                        <div class="stat-label">Occupied Slots</div>
+                    </div>
+                </div>
+            `;
+
+            const slotGrid = document.getElementById('slotGrid');
+            slotGrid.innerHTML = '';
+
+            for (let i = 1; i <= location.total; i++) {
+                const slot = document.createElement('div');
+                slot.className = `slot ${i <= location.available ? 'available' : 'occupied'}`;
+                slot.textContent = i;
+                slot.title = `Slot ${i}: ${i <= location.available ? 'Available' : 'Occupied'}`;
+                slotGrid.appendChild(slot);
+            }
+        }
+
+        // Update admin panel
+        function updateAdminPanel() {
+            const controlsDiv = document.getElementById('adminControls');
+            controlsDiv.innerHTML = '';
+
+            Object.values(parkingData).forEach(location => {
+                const item = document.createElement('div');
+                item.className = 'admin-location-item';
+                
+                item.innerHTML = `
+                    <h3>${location.name} <span style="font-size: 14px; opacity: 0.7;">(ID: ${location.id.toUpperCase()})</span></h3>
+                    <div class="form-group">
+                        <label>🅿️ Total Slots Capacity</label>
+                        <div class="slot-controls">
+                            <input type="number" id="total-${location.id}" value="${location.total}" min="0">
+                            <button class="btn btn-primary" onclick="updateTotal('${location.id}')" style="width: auto; padding: 15px 25px;">Update Total</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>✅ Available Slots</label>
+                        <div class="slot-controls">
+                            <input type="number" id="available-${location.id}" value="${location.available}" min="0" max="${location.total}">
+                            <button class="btn btn-primary" onclick="updateAvailable('${location.id}')" style="width: auto; padding: 15px 25px;">Update Available</button>
+                        </div>
+                    </div>
+                    <div class="slot-info">
+                        <span class="available">Available: ${location.available}</span>
+                        <span class="occupied">Occupied: ${location.total - location.available}</span>
+                    </div>
+                    <div class="success" id="success-${location.id}"></div>
+                `;
+
+                controlsDiv.appendChild(item);
+            });
+        }
+
+        // Update total slots
+        function updateTotal(locationId) {
+            const newTotal = parseInt(document.getElementById(`total-${locationId}`).value);
+            if (newTotal >= 0) {
+                parkingData[locationId].total = newTotal;
+                if (parkingData[locationId].available > newTotal) {
+                    parkingData[locationId].available = newTotal;
+                }
+                
+                updateAdminPanel();
+                showSuccessMessage(locationId, '✅ Total slots updated successfully!');
+            }
+        }
+
+        // Update available slots
+        function updateAvailable(locationId) {
+            const newAvailable = parseInt(document.getElementById(`available-${locationId}`).value);
+            const maxSlots = parkingData[locationId].total;
+            
+            if (newAvailable >= 0 && newAvailable <= maxSlots) {
+                parkingData[locationId].available = newAvailable;
+                updateAdminPanel();
+                showSuccessMessage(locationId, '✅ Available slots updated successfully!');
+            } else {
+                alert(`⚠️ Available slots must be between 0 and ${maxSlots}`);
+            }
+        }
+
+        // Show success message
+        function showSuccessMessage(locationId, message) {
+            const successDiv = document.getElementById(`success-${locationId}`);
+            if (successDiv) {
+                successDiv.textContent = message;
+                successDiv.style.display = 'block';
+                setTimeout(() => {
+                    successDiv.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        // Add shake animation for errors
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+                20%, 40%, 60%, 80% { transform: translateX(5px); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            console.log('🚀 Parking Management System Initialized');
+            createParticles();
+        });
+    </script>
+</body>
+</html>
